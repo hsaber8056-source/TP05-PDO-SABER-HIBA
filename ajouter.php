@@ -45,31 +45,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($erreurs)) {
         $pdo = getConnexion();
 
-        // TODO 3.2.a : écrire la requête INSERT avec des marqueurs nommés
-        //   :cne, :nom, :prenom, :email, :filiere, :date_naissance
-        $sql = '';
+        $sql = 'INSERT INTO etudiants
+                    (cne, nom, prenom, email, filiere, date_naissance)
+                VALUES
+                    (:cne, :nom, :prenom, :email, :filiere, :date_naissance)';
 
         try {
-            // TODO 3.2.b : préparer la requête avec $pdo->prepare($sql)
+            $stmt = $pdo->prepare($sql);
+            $stmt->bindValue(':cne', $donnees['cne'], PDO::PARAM_STR);
+            $stmt->bindValue(':nom', $donnees['nom'], PDO::PARAM_STR);
+            $stmt->bindValue(':prenom', $donnees['prenom'], PDO::PARAM_STR);
+            $stmt->bindValue(':email', $donnees['email'], PDO::PARAM_STR);
+            $stmt->bindValue(':filiere', $donnees['filiere'], PDO::PARAM_STR);
+            $stmt->bindValue(
+                ':date_naissance',
+                $donnees['date_naissance'] !== '' ? $donnees['date_naissance'] : null,
+                $donnees['date_naissance'] !== '' ? PDO::PARAM_STR : PDO::PARAM_NULL
+            );
+            $stmt->execute();
 
-
-            // TODO 3.2.c : lier chaque marqueur à sa valeur avec bindValue()
-            //   Attention : si date_naissance est vide, envoyer null avec PDO::PARAM_NULL
-
-
-            // TODO 3.2.d : exécuter la requête
-
-
-            // TODO 3.3 : récupérer l'id inséré avec lastInsertId()
-            //   puis rediriger vers liste.php?ajout=ID avec header('Location: ...') et exit;
-
-
+            $id = $pdo->lastInsertId();
+            header('Location: liste.php?ajout=' . $id);
+            exit;
         } catch (PDOException $e) {
-            // TODO 3.4 : si $e->errorInfo[1] vaut 1062 (doublon sur une clé UNIQUE)
-            //   => $erreurs['global'] = 'Un étudiant avec ce CNE ou cet e-mail existe déjà.';
-            //   sinon afficher le code ($e->getCode()) et le message ($e->getMessage())
-
-
+            if (($e->errorInfo[1] ?? null) === 1062) {
+                $erreurs['global'] = 'Un étudiant avec ce CNE ou cet e-mail existe déjà.';
+            } else {
+                die('Erreur PDO (' . $e->getCode() . ') : ' . $e->getMessage());
+            }
         }
     }
 }

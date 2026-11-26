@@ -11,25 +11,26 @@ $pdo = getConnexion();
 $filtre = $_GET['filiere'] ?? '';
 
 if ($filtre !== '' && in_array($filtre, FILIERES, true)) {
-    // TODO 5.1 (BONUS) : préparer un SELECT avec "WHERE filiere = :filiere",
-    //   lier :filiere avec bindParam() puis exécuter.
-    //   En attendant, on affiche toute la liste :
-    $filtre = '';
+    $sql = 'SELECT id, cne, nom, prenom, email, filiere, date_naissance, date_inscription
+            FROM etudiants
+            WHERE filiere = :filiere
+            ORDER BY nom, prenom';
+    $stmt = $pdo->prepare($sql);
+    $stmt->bindParam(':filiere', $filtre, PDO::PARAM_STR);
+    $stmt->execute();
 }
 
 if ($filtre === '') {
-    // TODO 4.1 : exécuter avec $pdo->query() la requête qui sélectionne
-    //   id, cne, nom, prenom, email, filiere, date_naissance, date_inscription
-    //   de la table etudiants, triés par nom puis prénom.
-    //   Stocker le PDOStatement retourné dans $stmt.
-
+    $stmt = $pdo->query(
+        'SELECT id, cne, nom, prenom, email, filiere, date_naissance, date_inscription
+         FROM etudiants
+         ORDER BY nom, prenom'
+    );
 }
 
-// TODO 4.2 : récupérer toutes les lignes avec fetchAll() dans $etudiants,
-//   puis compter les lignes (count) et les colonnes (columnCount())
-$etudiants   = [];
-$nbEtudiants = 0;
-$nbColonnes  = 0;
+$etudiants   = $stmt->fetchAll();
+$nbEtudiants = count($etudiants);
+$nbColonnes  = $stmt->columnCount();
 
 // Message après ajout / suppression (venant de ajouter.php ou supprimer.php)
 $message = '';
@@ -75,14 +76,11 @@ require __DIR__ . '/includes/header.php';
             <?php foreach ($etudiants as $i => $etu): ?>
                 <tr>
                     <td><?= $i + 1 ?></td>
-                    <!-- TODO 4.3 : afficher le CNE, le nom (en majuscules), le prénom,
-                         l'e-mail et la filière de $etu, en les protégeant avec e()
-                         (une cellule <td> par colonne ; la filière dans <span class="badge">) -->
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
+                    <td><?= e($etu['cne']) ?></td>
+                    <td><?= e(strtoupper($etu['nom'])) ?></td>
+                    <td><?= e($etu['prenom']) ?></td>
+                    <td><?= e($etu['email']) ?></td>
+                    <td><span class="badge"><?= e($etu['filiere']) ?></span></td>
                     <!-- (fourni) dates au format français -->
                     <td><?= $etu['date_naissance'] ? date('d/m/Y', strtotime($etu['date_naissance'])) : '—' ?></td>
                     <td><?= date('d/m/Y H:i', strtotime($etu['date_inscription'])) ?></td>
